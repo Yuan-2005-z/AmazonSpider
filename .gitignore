@@ -36,3 +36,7 @@ Thumbs.db
 # 本地界面辅助脚本
 tests/gui_rect.ps1
 tests/restart_gui.ps1
+
+# 简历生成文件（含个人信息，不入库）
+resume_build/
+resume_out/
