@@ -39,14 +39,6 @@ Web 版特性：
 
 TikTok Shop 说明：只开放美国商店，出口 IP 不在美国会返回 `404` 或 Security Check。请在美国代理环境运行，并把代理填到「高级设置 → 代理列表」。当前实现走页面同款 SSR 数据接口（`?__loader=...`），无需 X-Bogus 签名；翻页依赖接口返回的 `page_token`，部分关键词只有首屏数据。
 
-## 桌面版
-
-![主界面与运行日志](docs/screenshots/01-main.png)
-
-![结果数据](docs/screenshots/02-results.png)
-
-![四种采集引擎](docs/screenshots/03-engines.png)
-
 ## 快速开始
 
 仓库不包含打包产物，先安装依赖并从源码运行：
