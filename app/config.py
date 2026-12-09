@@ -39,6 +39,13 @@ TASK_PRODUCT = "商品详情"
 TASK_REVIEW = "商品评论"
 TASKS = [TASK_SEARCH, TASK_PRODUCT, TASK_REVIEW]
 
+# TikTok Shop 商品搜索（独立平台，Web 版使用）
+TASK_TIKTOK = "TikTok 商品"
+COLUMNS_TIKTOK = [
+    "商品ID", "标题", "品牌", "价格", "原价", "折扣", "币种",
+    "评分", "评论数", "销量", "店铺", "店铺ID", "图片", "链接", "关键词", "页码",
+]
+
 # 结果表列定义
 COLUMNS_SEARCH = ["ASIN", "标题", "价格", "评分", "评论数", "广告", "图片", "链接"]
 COLUMNS_PRODUCT = ["ASIN", "标题", "价格", "评分", "评论数", "品牌", "库存状态", "卖家", "主图", "五点描述", "链接"]
@@ -48,6 +55,7 @@ COLUMNS = {
     TASK_SEARCH: COLUMNS_SEARCH,
     TASK_PRODUCT: COLUMNS_PRODUCT,
     TASK_REVIEW: COLUMNS_REVIEW,
+    TASK_TIKTOK: COLUMNS_TIKTOK,
 }
 
 # 采集引擎

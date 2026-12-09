@@ -21,11 +21,19 @@ tests/samples/
 tests/debug_*.py
 tests/probe_*.py
 tests/analyze_samples.py
+tests/list_procs.ps1
 
-# 旧截图（仓库只保留 docs/screenshots）
+# 第三方向目调研（只在本机参考，不入库）
+research_tiktok/
+
+# 本机编辑器 / 预览配置
+.claude/
+
+# 旧截图 / 测试截图（仓库只保留 docs/screenshots）
 docs/gui-*.png
 docs/shot-main*.png
 docs/shots/
+docs/web-*.png
 
 # 编辑器 / 系统
 .vscode/

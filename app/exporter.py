@@ -8,12 +8,13 @@ import re
 import sqlite3
 from datetime import datetime
 
-from .config import TASK_PRODUCT, TASK_REVIEW, TASK_SEARCH
+from .config import TASK_PRODUCT, TASK_REVIEW, TASK_SEARCH, TASK_TIKTOK
 
 TASK_TABLE = {
     TASK_SEARCH: ("search_results", ["ASIN"]),
     TASK_PRODUCT: ("product_details", ["ASIN"]),
     TASK_REVIEW: ("reviews", ["ASIN", "评论ID"]),
+    TASK_TIKTOK: ("tiktok_products", ["商品ID"]),
 }
 
 

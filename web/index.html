@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23ff9900'/%3E%3Ctext x='32' y='46' font-size='40' font-family='Georgia' font-style='italic' font-weight='bold' text-anchor='middle' fill='%232a1700'%3EA%3C/text%3E%3C/svg%3E">
+<title>AmazonSpider · 数据采集控制台</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div class="bg-glow"></div>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-logo">A</div>
+    <div class="brand-text">
+      <h1>AmazonSpider</h1>
+      <p>多平台商品数据采集控制台</p>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <span class="pill" id="serverPill"><i class="dot"></i>本地服务</span>
+    <span class="pill muted">v1.0</span>
+  </div>
+</header>
+
+<main class="layout">
+  <!-- ============ 左侧：任务配置 ============ -->
+  <section class="panel config-panel">
+    <div class="panel-head">
+      <h2>新建采集任务</h2>
+      <span class="panel-sub">配置好后点击开始，数据实时回传</span>
+    </div>
+
+    <div class="platform-switch" id="platformSwitch">
+      <button type="button" class="platform active" data-platform="amazon">
+        <span class="platform-icon">a</span>
+        <span>
+          <b>Amazon</b>
+          <em>22 个站点 · 搜索/详情/评论</em>
+        </span>
+      </button>
+      <button type="button" class="platform" data-platform="tiktok">
+        <span class="platform-icon tiktok">♪</span>
+        <span>
+          <b>TikTok Shop</b>
+          <em>美区商品搜索</em>
+        </span>
+      </button>
+    </div>
+
+    <form id="taskForm" autocomplete="off">
+      <!-- Amazon 专属 -->
+      <div id="amazonFields">
+        <div class="grid-2">
+          <label class="field">
+            <span>任务类型</span>
+            <select id="taskType"></select>
+          </label>
+          <label class="field">
+            <span>站点</span>
+            <select id="site"></select>
+          </label>
+        </div>
+        <div class="grid-2">
+          <label class="field">
+            <span>采集引擎</span>
+            <select id="engine"></select>
+          </label>
+          <label class="field">
+            <span>货币偏好</span>
+            <select id="currency"></select>
+          </label>
+        </div>
+      </div>
+
+      <!-- TikTok 提示 -->
+      <div id="tiktokFields" class="hidden">
+        <div class="notice">
+          <b>TikTok Shop 仅开放美国商店</b>
+          <span>需要美国出口 IP；建议在高级设置里填写美国代理，否则会返回 404 或 Security Check。</span>
+        </div>
+      </div>
+
+      <label class="field">
+        <span id="linesLabel">搜索关键词 <em class="hint-line" id="linesHint">每行一个</em></span>
+        <textarea id="lines" rows="5" placeholder="e.g. wireless earbuds&#10;phone case&#10;led strip"></textarea>
+      </label>
+
+      <div class="grid-2">
+        <label class="field">
+          <span>页数 <em class="hint-line">每个关键词</em></span>
+          <input id="pages" type="number" min="1" max="50" value="1">
+        </label>
+        <label class="field">
+          <span>文件名</span>
+          <input id="filename" type="text" placeholder="amazon_data">
+        </label>
+      </div>
+
+      <div class="field">
+        <span>导出格式</span>
+        <div class="checks" id="formats">
+          <label><input type="checkbox" value="CSV" checked><i></i>CSV</label>
+          <label><input type="checkbox" value="EXCEL"><i></i>Excel</label>
+          <label><input type="checkbox" value="JSON"><i></i>JSON</label>
+          <label><input type="checkbox" value="SQLITE"><i></i>SQLite</label>
+        </div>
+      </div>
+
+      <!-- Cookie -->
+      <div class="cookie-card">
+        <div class="cookie-main">
+          <div class="cookie-icon">🍪</div>
+          <div class="cookie-text">
+            <b>Cookie <span class="tag">可选</span></b>
+            <span id="cookieStatus">未导入 · 评论任务建议导入</span>
+          </div>
+        </div>
+        <div class="cookie-actions">
+          <button type="button" class="btn ghost sm" id="cookieImportBtn">导入 Cookie</button>
+          <button type="button" class="btn ghost sm hidden" id="cookieClearBtn">清除</button>
+        </div>
+      </div>
+
+      <details class="advanced" id="advanced">
+        <summary>
+          <span>高级设置</span>
+          <em>代理 · 并发 · 限速 · 重试</em>
+        </summary>
+        <div class="advanced-body">
+          <div class="grid-3">
+            <label class="field">
+              <span>并发数</span>
+              <input id="workers" type="number" min="1" max="16" value="4">
+            </label>
+            <label class="field">
+              <span>超时（秒）</span>
+              <input id="timeout" type="number" min="5" max="120" value="25">
+            </label>
+            <label class="field">
+              <span>重试次数</span>
+              <input id="retries" type="number" min="1" max="10" value="3">
+            </label>
+          </div>
+          <div class="grid-3">
+            <label class="field">
+              <span>延迟最小（秒）</span>
+              <input id="delayMin" type="number" min="0" step="0.5" value="1">
+            </label>
+            <label class="field">
+              <span>延迟最大（秒）</span>
+              <input id="delayMax" type="number" min="0" step="0.5" value="3">
+            </label>
+            <label class="field">
+              <span>限速 QPS</span>
+              <input id="qps" type="number" min="0" step="0.5" value="0">
+            </label>
+          </div>
+          <label class="field">
+            <span>代理列表 <em class="hint-line">每行一个 · http://user:pass@host:port</em></span>
+            <textarea id="proxies" rows="3" placeholder="http://127.0.0.1:7890&#10;socks5://user:pass@1.2.3.4:1080"></textarea>
+          </label>
+        </div>
+      </details>
+
+      <div class="actions">
+        <button type="submit" class="btn primary" id="startBtn">
+          <span class="spinner hidden" id="startSpinner"></span>
+          <span id="startText">开始采集</span>
+        </button>
+        <button type="button" class="btn danger hidden" id="stopBtn">停止任务</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- ============ 右侧：运行面板 ============ -->
+  <section class="panel run-panel">
+    <div class="run-head">
+      <div>
+        <h2 id="runTitle">等待任务</h2>
+        <span class="panel-sub" id="runSub">左侧配置任务后开始，结果与日志会实时显示在这里</span>
+      </div>
+      <span class="status-badge idle" id="statusBadge">空闲</span>
+    </div>
+
+    <div class="stats">
+      <div class="stat">
+        <span class="stat-label">已采集</span>
+        <b class="stat-value" id="statItems">0</b>
+        <em>条数据</em>
+      </div>
+      <div class="stat">
+        <span class="stat-label">进度</span>
+        <b class="stat-value" id="statProgress">0/0</b>
+        <em>子任务</em>
+      </div>
+      <div class="stat">
+        <span class="stat-label">耗时</span>
+        <b class="stat-value" id="statElapsed">0s</b>
+        <em>运行时间</em>
+      </div>
+      <div class="stat">
+        <span class="stat-label">状态</span>
+        <b class="stat-value small" id="statStatus">—</b>
+        <em id="statStatusNote">尚未开始</em>
+      </div>
+    </div>
+
+    <div class="progress">
+      <div class="progress-bar"><i id="progressFill"></i></div>
+      <span id="progressText">0%</span>
+    </div>
+
+    <div class="tabs">
+      <button type="button" class="tab active" data-tab="results">采集结果 <span id="resultCount">0</span></button>
+      <button type="button" class="tab" data-tab="logs">运行日志 <span id="logCount">0</span></button>
+    </div>
+
+    <div class="pane active" id="paneResults">
+      <div class="table-wrap" id="tableWrap">
+        <table id="resultTable">
+          <thead><tr id="resultHead"></tr></thead>
+          <tbody id="resultBody"></tbody>
+        </table>
+        <div class="empty" id="resultsEmpty">
+          <div class="empty-icon">📦</div>
+          <b>还没有数据</b>
+          <span>任务运行后，采集到的商品会实时出现在这里</span>
+        </div>
+      </div>
+      <div class="table-note hidden" id="tableNote">为保持流畅，仅显示前 500 行，完整数据请下载文件。</div>
+    </div>
+
+    <div class="pane" id="paneLogs">
+      <div class="log-list" id="logList">
+        <div class="log-empty" id="logsEmpty">暂无日志</div>
+      </div>
+    </div>
+
+    <div class="downloads hidden" id="downloads">
+      <div class="downloads-title">下载结果</div>
+      <div class="download-list" id="downloadList"></div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <span>AmazonSpider · 本地运行，数据不出本机</span>
+  <span id="footerTask"></span>
+</footer>
+
+<!-- ============ Cookie 导入弹窗 ============ -->
+<div class="modal-mask hidden" id="cookieModal">
+  <div class="modal">
+    <div class="modal-head">
+      <div>
+        <h3>导入 Cookie</h3>
+        <p>支持从浏览器读取，或导入 cookies.txt / JSON / 原始 Cookie 串</p>
+      </div>
+      <button type="button" class="icon-btn" id="cookieClose">✕</button>
+    </div>
+
+    <div class="modal-tabs" id="cookieTabs">
+      <button type="button" class="mtab active" data-ctab="browser">浏览器读取</button>
+      <button type="button" class="mtab" data-ctab="file">导入文件</button>
+      <button type="button" class="mtab" data-ctab="paste">手动粘贴</button>
+    </div>
+
+    <div class="cookie-domain">
+      <span>过滤域名</span>
+      <input id="cookieDomain" type="text" placeholder="amazon.com">
+      <em>留空则导入全部</em>
+    </div>
+
+    <div class="ctab-pane active" id="ctabBrowser">
+      <div class="browser-list">
+        <label class="browser-opt"><input type="radio" name="browser" value="chrome" checked><span class="browser-logo chrome">C</span><b>Chrome</b></label>
+        <label class="browser-opt"><input type="radio" name="browser" value="edge"><span class="browser-logo edge">e</span><b>Edge</b></label>
+        <label class="browser-opt"><input type="radio" name="browser" value="firefox"><span class="browser-logo firefox">F</span><b>Firefox</b></label>
+      </div>
+      <p class="modal-tip">读取前请先关闭对应浏览器，否则数据库可能被占用。需要已在该站点登录。</p>
+      <button type="button" class="btn primary block" id="browserImportBtn">从浏览器读取 Cookie</button>
+    </div>
+
+    <div class="ctab-pane" id="ctabFile">
+      <label class="dropzone" id="dropzone">
+        <input type="file" id="cookieFile" accept=".txt,.json,.cookies" hidden>
+        <span class="drop-icon">⬆</span>
+        <b>点击选择文件，或拖拽到这里</b>
+        <em>支持 Netscape cookies.txt、EditThisCookie / Playwright JSON</em>
+        <span class="file-name hidden" id="cookieFileName"></span>
+      </label>
+      <button type="button" class="btn primary block" id="fileImportBtn">解析并导入</button>
+    </div>
+
+    <div class="ctab-pane" id="ctabPaste">
+      <textarea id="cookiePaste" rows="6" placeholder="name=value; name2=value2&#10;也支持粘贴整段 Cookie 请求头"></textarea>
+      <button type="button" class="btn primary block" id="pasteImportBtn">解析并导入</button>
+    </div>
+
+    <div class="modal-result hidden" id="cookieResult"></div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toastWrap"></div>
+<script src="app.js"></script>
+</body>
+</html>

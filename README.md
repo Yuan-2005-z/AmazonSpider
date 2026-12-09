@@ -1,14 +1,45 @@
 # AmazonSpider
 
-Windows 单文件亚马逊数据采集器（GUI），基于对 20 个开源项目的调研重新实现。
+Windows 亚马逊 / TikTok Shop 数据采集器，提供桌面版与本地 Web 版，基于对 20 多个开源项目的调研重新实现。
 
-- 22 个亚马逊站点
+- 桌面版（tkinter）与 Web 版（浏览器访问 `127.0.0.1`）
+- 22 个亚马逊站点；TikTok Shop 美区商品搜索
 - 任务：商品搜索 / 商品详情 / 商品评论
 - 4 种采集引擎，可按抗封强度切换
 - 导出：CSV / Excel / JSON / SQLite
-- 代理池、QPS 限速、随机 UA、Cookie、货币固定、软验证自动通过、空壳页检测
+- Cookie 可手动填、导入 cookies.txt / JSON，或直接从 Chrome / Edge / Firefox 读取
+- 代理池、QPS 限速、随机 UA、货币固定、软验证自动通过、空壳页检测
 
-## 界面预览
+## Web 版（浏览器界面）
+
+![Web 首页](docs/screenshots/web-01-home.png)
+
+![Web 采集结果](docs/screenshots/web-02-results.png)
+
+![Cookie 导入](docs/screenshots/web-03-cookie.png)
+
+启动后浏览器打开 `http://127.0.0.1:8765/`，数据与日志实时刷新，任务结束后直接下载 CSV / Excel / JSON / SQLite。
+
+```powershell
+python web_main.py
+```
+
+或双击仓库根目录的 `启动Web版.bat`（自动使用 `scrapling` 虚拟环境并打开浏览器）。端口被占用时会自动顺延，也可指定：
+
+```powershell
+python web_main.py --port 9000
+```
+
+Web 版特性：
+
+- 左侧配置任务，右侧实时显示统计、进度、结果表格、运行日志和下载按钮
+- Cookie 三种导入方式：浏览器读取（Chrome / Edge / Firefox，走 DPAPI 解密）、文件导入（Netscape `cookies.txt`、EditThisCookie / Playwright JSON）、手动粘贴
+- 结果支持 `?task=<id>` 重新打开，例如 `http://127.0.0.1:8765/?task=c2c6a23ad6e8`
+- 只监听 `127.0.0.1`，不对外网开放
+
+TikTok Shop 说明：只开放美国商店，出口 IP 不在美国会返回 `404` 或 Security Check。请在美国代理环境运行，并把代理填到「高级设置 → 代理列表」。当前实现走页面同款 SSR 数据接口（`?__loader=...`），无需 X-Bogus 签名；翻页依赖接口返回的 `page_token`，部分关键词只有首屏数据。
+
+## 桌面版
 
 ![主界面与运行日志](docs/screenshots/01-main.png)
 
@@ -22,7 +53,8 @@ Windows 单文件亚马逊数据采集器（GUI），基于对 20 个开源项�
 
 ```powershell
 python -m pip install -r requirements.txt
-python main.py
+python web_main.py     # Web 版
+python main.py         # 桌面版
 ```
 
 需要单文件 exe 时按下方「重新打包」生成 `dist\AmazonSpider.exe`，双击即可（首次启动约 5–15 秒）。
@@ -45,7 +77,7 @@ python main.py
 | Patchright 隐身浏览器 | 20–60 秒/页 | 高 | Scrapling StealthySession，Chromium 反检测 |
 | Camoufox 隐身浏览器 | 20–40 秒/页 | 最高 | 本地 Camoufox（Firefox 定制指纹），自动点击/提交软验证页 |
 
-默认用「标准 HTTP」。大量抓取或频繁遇到验证页时，用「Camoufox」。Camoufox 引擎需要本机浏览器路径，程序会自动查找 `C:\tools\camoufox\*\camoufox.exe`，也可在界面中手动选择。
+桌面版默认「标准 HTTP」，Web 版默认「Scrapling HTTP」（实测在部分 IP 上标准 HTTP 会拿到空壳页）。大量抓取或频繁遇到验证页时，用「Camoufox」。Camoufox 引擎需要本机浏览器路径，程序会自动查找 `C:\tools\camoufox\*\camoufox.exe`，也可在界面中手动选择。
 
 ## 参数说明
 
@@ -54,8 +86,8 @@ python main.py
 - **QPS**：全局请求速率上限，0 表示不限。被限流时填 1–2。
 - **重试**：单请求失败后的最大尝试次数，含验证码与空壳页。
 - **代理**：每行一个，`http://ip:port`、`http://user:pass@ip:port` 或 `socks5://...`，每次请求轮换。
-- **货币**：默认跟随出口 IP；选 USD/CNY 等会通过 `i18n-prefs` Cookie 固定币种。
-- **Cookie**：填浏览器登录后的 Cookie 字符串，评论任务必须。
+- **货币**：桌面版默认跟随出口 IP；Web 版默认 USD。选其他币种会通过 `i18n-prefs` Cookie 固定。
+- **Cookie**：评论任务必须。Web 版可在「导入 Cookie」里从浏览器读取或导入文件；桌面版直接粘贴 Cookie 字符串。
 
 ## 输出
 
@@ -123,6 +155,7 @@ dist\AmazonSpider.exe --selftest
 
 ```
 main.py                 入口（GUI / --selftest）
+web_main.py             Web 版入口（Flask，默认 127.0.0.1:8765）
 app/
   config.py             站点映射、引擎、货币、列定义
   headers.py            UA 池、请求头、风控特征
@@ -131,14 +164,19 @@ app/
   engine.py             任务编排、线程池、去重、统计
   exporter.py           CSV/Excel/JSON/SQLite 导出
   gui.py                tkinter 界面
+  web.py                Flask 接口、任务管理、Cookie 导入
+  cookies.py            cookies.txt / JSON / 浏览器 Cookie 解析
+  tiktok.py             TikTok Shop 美区商品搜索
+web/                    Web 前端（原生 HTML/CSS/JS，无构建步骤）
 tests/                  离线解析测试、线上探测、端到端测试
-docs/                   开源项目调研分析
+docs/                   调研分析、界面截图
 build.bat               打包脚本
 ```
 
 ## 已知限制
 
-- 亚马逊风控与出口 IP 强相关。同一 IP 连续请求会提高验证页概率，长时间任务建议配代理并降低 QPS。
+- 亚马逊风控与出口 IP 强相关。同一 IP 连续请求会提高验证页概率，长时间任务建议配代理并降低 QPS。Web 版默认用 Scrapling HTTP 引擎，标准 HTTP 在部分 IP 上会拿到空壳页。
+- TikTok Shop 仅对美国出口开放，非美区 IP 会 404；商品翻页受接口 `page_token` 限制，不保证能拿到全部页。
 - 页面结构改版可能导致部分字段为空，选择器集中在 `app/parsers.py`，便于维护。
 - 隐身浏览器引擎单线程，速度慢；Camoufox 首次启动会加载浏览器，约 10–20 秒。
 - 评论数据依赖登录 Cookie，且亚马逊可能随时调整评论接口。

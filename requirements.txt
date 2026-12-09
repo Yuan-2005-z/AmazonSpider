@@ -3,6 +3,9 @@ beautifulsoup4>=4.12
 lxml>=5.0
 curl_cffi>=0.7
 openpyxl>=3.1
+# Web 版
+flask>=3.0
+browser-cookie3>=0.19
 # 隐身引擎
 scrapling>=0.5.3
 camoufox>=0.4
