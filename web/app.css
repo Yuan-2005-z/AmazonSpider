@@ -215,6 +215,7 @@ select{
   border:1px solid transparent;transition:.18s;white-space:nowrap;
 }
 .btn.sm{height:32px;padding:0 12px;font-size:12px;border-radius:8px}
+.btn.xs{height:26px;padding:0 9px;font-size:11px;border-radius:7px}
 .btn.block{width:100%}
 .btn.primary{
   background:linear-gradient(145deg,#ffb23d,#ff8f00);

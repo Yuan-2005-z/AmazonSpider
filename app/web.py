@@ -5,6 +5,7 @@
 """
 
 import os
+import socket
 import threading
 import time
 import uuid
@@ -264,6 +265,52 @@ class TaskManager:
 
 manager = TaskManager()
 
+_PROXY_PORTS = (
+    ("http", 7890), ("http", 7897), ("http", 7891), ("http", 10809),
+    ("socks5", 10808), ("socks5", 1080), ("http", 2080), ("http", 8080),
+    ("http", 8888), ("http", 3128),
+)
+
+
+def detect_local_proxies():
+    """自动识别代理：Windows 系统代理 -> 环境变量 -> 本机常见代理端口。"""
+    found = []
+
+    def add(proxy):
+        proxy = (proxy or "").strip()
+        if not proxy:
+            return
+        if "://" not in proxy:
+            proxy = "http://" + proxy
+        if proxy not in found:
+            found.append(proxy)
+
+    if os.name == "nt":
+        try:
+            import winreg
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER,
+                                r"Software\Microsoft\Windows\CurrentVersion\Internet Settings") as key:
+                enabled, _ = winreg.QueryValueEx(key, "ProxyEnable")
+                if enabled:
+                    server, _ = winreg.QueryValueEx(key, "ProxyServer")
+                    for part in str(server).split(";"):
+                        add(part.split("=", 1)[-1])
+        except OSError:
+            pass
+
+    for name in ("HTTPS_PROXY", "HTTP_PROXY", "ALL_PROXY",
+                 "https_proxy", "http_proxy", "all_proxy"):
+        add(os.environ.get(name) or "")
+
+    for scheme, port in _PROXY_PORTS:
+        try:
+            with socket.create_connection(("127.0.0.1", port), timeout=0.05):
+                add(f"{scheme}://127.0.0.1:{port}")
+        except OSError:
+            pass
+
+    return found
+
 
 # ---------------- 页面 ----------------
 @app.get("/")
@@ -413,6 +460,11 @@ def api_cookie_raw():
         return jsonify(result)
     except Exception as exc:
         return jsonify({"error": str(exc)}), 400
+
+
+@app.get("/api/proxy/detect")
+def api_proxy_detect():
+    return jsonify({"ok": True, "proxies": detect_local_proxies()})
 
 
 @app.get("/api/health")

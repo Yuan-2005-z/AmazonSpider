@@ -96,6 +96,7 @@ import './app.css'
     restoreSettings();
     checkHealth();
     refreshPlatformUI();
+    autoDetectProxies(true);
 
     // 支持 /?task=<id> 重新打开一个任务的结果
     const tid = new URLSearchParams(location.search).get("task");
@@ -151,6 +152,24 @@ import './app.css'
     }
   }
 
+  async function autoDetectProxies(fillOnlyIfEmpty) {
+    const el = $("#proxies");
+    if (fillOnlyIfEmpty && el.value.trim()) return;
+    try {
+      const res = await api("/api/proxy/detect");
+      const list = res.proxies || [];
+      if (list.length) {
+        el.value = list.join("\n");
+        saveSettings();
+        toast(`已自动识别 ${list.length} 个本机代理`, "ok");
+      } else if (!fillOnlyIfEmpty) {
+        toast("未检测到本机代理，请手动填写", "error");
+      }
+    } catch (err) {
+      if (!fillOnlyIfEmpty) toast("识别代理失败：" + err.message, "error");
+    }
+  }
+
   /* ---------------- 交互绑定 ---------------- */
   function bindUI() {
     $$("#platformSwitch .platform").forEach((btn) => {
@@ -183,6 +202,7 @@ import './app.css'
       startTask();
     });
     $("#stopBtn").addEventListener("click", stopTask);
+    $("#proxyDetectBtn").addEventListener("click", () => autoDetectProxies(false));
 
     $$(".tab").forEach((tab) => {
       tab.addEventListener("click", () => {

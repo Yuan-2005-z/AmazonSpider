@@ -138,7 +138,57 @@ def _load_browser_jar(browser: str):
         ) from exc
 
 
+def _rookie_error(exc):
+    text = str(exc)
+    if "share-locked" in text or "being used by another process" in text:
+        return "浏览器正在运行，Cookie 数据库被占用，请先完全退出浏览器后重试"
+    return text[:200]
+
+
+def _import_with_rookie(browser: str, domain: str):
+    import rookie_cookies
+
+    # chrome_profiles 按最近使用排序，优先取当前在用的配置
+    if browser == "chrome":
+        profiles = rookie_cookies.chrome_profiles()
+    else:
+        profiles = rookie_cookies.browser_profiles(browser)
+    pairs, errors = [], []
+    for item in profiles:
+        pid = item["profile"]["profile_id"]
+        try:
+            res = rookie_cookies.read(browser=browser, profile=pid, include_session=True)
+            rows = res.as_list()
+        except Exception as exc:
+            errors.append(_rookie_error(exc))
+            continue
+        if not rows and any(getattr(w, "code", "") == "decrypt_failed"
+                            for w in (getattr(res, "warnings", None) or [])):
+            errors.append("Cookie 数据库采用 App-Bound 加密且解密失败，请关闭浏览器后重试，或改用 Chrome / 导入 cookies.txt")
+            continue
+        for cookie in rows:
+            if cookie.get("name") and _domain_match(cookie.get("domain", ""), domain):
+                pairs.append((cookie["name"], cookie["value"]))
+        if pairs:
+            break
+    if not pairs:
+        if errors:
+            raise RuntimeError("；".join(dict.fromkeys(errors)))
+        raise ValueError(
+            f"没有找到 {domain or '目标站点'} 的 Cookie。"
+            "请先在浏览器登录该站点，或确认选对了浏览器。"
+        )
+    result = _join(pairs)
+    result["source"] = f"browser:{browser}"
+    return result
+
+
 def import_from_browser(browser: str = "chrome", domain: str = ""):
+    browser = (browser or "chrome").lower()
+    try:
+        return _import_with_rookie(browser, domain)
+    except ImportError:
+        pass
     jar = _load_browser_jar(browser)
     pairs = []
     for cookie in jar:
