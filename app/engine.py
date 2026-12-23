@@ -42,16 +42,28 @@ class TaskConfig:
     filename: str = "amazon_data"
 
 
+_ASIN_RE = re.compile(r"[A-Za-z0-9]{10}")
+_ASIN_PATH_RE = re.compile(
+    r"/(?:dp|gp/product|gp/aw/d|product-reviews|exec/obidos/ASIN)/([A-Z0-9]{10})", re.I)
+_ASIN_QUERY_RE = re.compile(
+    r"[?&](?:s|asin|dp|product|item|pid|th)=([A-Z0-9]{10})(?:[&#]|$)", re.I)
+_B0_QUERY_RE = re.compile(r"[?&][^=&#]+=(B0[A-Z0-9]{8})(?:[&#]|$)")
+
+
 def normalize_asins(lines):
-    """支持纯 ASIN 或商品链接，返回去重后的 ASIN 列表。"""
+    """支持纯 ASIN 或各类亚马逊链接，返回去重后的 ASIN 列表。"""
     result, seen = [], set()
     for line in lines:
         line = (line or "").strip()
         if not line:
             continue
-        m = re.search(r"/(?:dp|gp/product|product-reviews)/([A-Z0-9]{10})", line, re.I)
-        asin = m.group(1).upper() if m else ""
-        if not asin and re.fullmatch(r"[A-Za-z0-9]{10}", line):
+        asin = ""
+        for pattern in (_ASIN_PATH_RE, _ASIN_QUERY_RE, _B0_QUERY_RE):
+            m = pattern.search(line)
+            if m:
+                asin = m.group(1).upper()
+                break
+        if not asin and _ASIN_RE.fullmatch(line):
             asin = line.upper()
         if asin and asin not in seen:
             seen.add(asin)

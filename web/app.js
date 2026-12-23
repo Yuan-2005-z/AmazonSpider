@@ -170,6 +170,30 @@ import './app.css'
     }
   }
 
+  /* ---------------- ASIN 输入自动规范化 ---------------- */
+  const ASIN_PATH_RE = /\/(?:dp|gp\/product|gp\/aw\/d|product-reviews|exec\/obidos\/ASIN)\/([A-Za-z0-9]{10})/i;
+  const ASIN_QUERY_RE = /[?&](?:s|asin|dp|product|item|pid|th)=([A-Za-z0-9]{10})(?:[&#]|$)/i;
+  const B0_QUERY_RE = /[?&][^=&#]+=(B0[A-Za-z0-9]{8})(?:[&#]|$)/i;
+
+  function normalizeAsinLines(silent) {
+    if (state.platform !== "amazon" || $("#taskType").value === "商品搜索") return;
+    const dom = currentDomain();
+    const lines = $("#lines").value.split("\n").map((s) => s.trim()).filter(Boolean);
+    let changed = false;
+    const out = lines.map((line) => {
+      const m = line.match(ASIN_PATH_RE) || line.match(ASIN_QUERY_RE) || line.match(B0_QUERY_RE);
+      const asin = m ? m[1].toUpperCase() : (/^[A-Za-z0-9]{10}$/.test(line) ? line.toUpperCase() : "");
+      if (!asin) return line;
+      const url = `https://${dom}/dp/${asin}`;
+      if (line !== url) changed = true;
+      return url;
+    });
+    if (!changed) return;
+    $("#lines").value = out.join("\n");
+    saveSettings();
+    if (!silent) toast("已自动转换为标准商品链接", "ok");
+  }
+
   /* ---------------- 交互绑定 ---------------- */
   function bindUI() {
     $$("#platformSwitch .platform").forEach((btn) => {
@@ -203,6 +227,7 @@ import './app.css'
     });
     $("#stopBtn").addEventListener("click", stopTask);
     $("#proxyDetectBtn").addEventListener("click", () => autoDetectProxies(false));
+    $("#lines").addEventListener("change", () => normalizeAsinLines(false));
 
     $$(".tab").forEach((tab) => {
       tab.addEventListener("click", () => {
@@ -327,6 +352,7 @@ import './app.css'
       lines.placeholder = "B0XXXXXXXX";
     }
     updateCookieDomain();
+    normalizeAsinLines(true);
   }
 
   /* ---------------- Cookie ---------------- */

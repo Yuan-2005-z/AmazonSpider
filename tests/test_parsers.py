@@ -7,6 +7,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from app.parsers import page_kind, parse_product, parse_reviews, parse_search  # noqa: E402
+from app.engine import normalize_asins  # noqa: E402
 
 SEARCH_HTML = """
 <html><body>
@@ -130,7 +131,19 @@ def main():
     check(page_kind("") == "empty", "空页未识别")
     check(page_kind("<html><body>No results for xyz</body></html>") == "search-empty", "空结果未识别")
 
-    print("全部解析测试通过：搜索 2 条 / 详情 11 字段 / 评论 2 条 / 类型判定 6 项")
+    asins = normalize_asins([
+        "B003H3DHEI",
+        "https://www.amazon.com/mh/?_encoding=UTF8&s=B003H3DHEI&ip=false",
+        "https://www.amazon.com/Some-Title/dp/B0TEST0001/ref=x",
+        "https://www.amazon.com/gp/aw/d/B0TEST0002?psc=1",
+        "https://www.amazon.com/product-reviews/B0TEST0003/?pageNumber=1",
+        "https://www.amazon.com/gp/product/B0TEST0004",
+        "https://www.amazon.com/anything?foo=B0TEST0005&bar=1",
+        "invalid-line",
+    ])
+    check(asins == ["B003H3DHEI", "B0TEST0001", "B0TEST0002", "B0TEST0003", "B0TEST0004", "B0TEST0005"], asins)
+
+    print("全部解析测试通过：搜索 2 条 / 详情 11 字段 / 评论 2 条 / 类型判定 6 项 / ASIN 6 种格式")
 
 
 if __name__ == "__main__":
