@@ -29,7 +29,7 @@ from .exporter import export_all
 from .tiktok import run_tiktok_task
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-WEB_DIR = os.path.join(ROOT, "web")
+WEB_DIR = os.path.join(ROOT, "web", "dist")
 OUTPUT_ROOT = os.path.join(ROOT, "output", "web")
 
 app = Flask(__name__, static_folder=None)

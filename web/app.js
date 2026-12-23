@@ -1,3 +1,5 @@
+import './app.css'
+
 /* ============ AmazonSpider Web 前端 ============ */
 (function () {
   "use strict";
